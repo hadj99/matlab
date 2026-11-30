@@ -26,8 +26,8 @@ jobs:
           gradle --no-daemon --stacktrace assembleDebug 2>&1 | tee build.log
           result=${PIPESTATUS[0]}
           if [ "$result" -ne 0 ]; then
-            echo "::error::Gradle build failed. Relevant diagnostics follow:"
-            grep -E -A 4 -B 2 'What went wrong|Could not|Could not find|error:|e: |FAILURE:|Exception|Unsupported|not found' build.log | tail -100 || tail -100 build.log
+            diagnostics=$(grep -E -A 4 -B 2 'What went wrong|Could not|Could not find|error:|e: |FAILURE:|Exception|Unsupported|not found' build.log | tail -30 | tr '\n' ' ')
+            echo "::error::Gradle build failed: ${diagnostics:-$(tail -30 build.log | tr '\n' ' ')}"
           fi
           exit "$result"
       - uses: actions/upload-artifact@v4
