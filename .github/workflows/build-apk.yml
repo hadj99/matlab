@@ -22,8 +22,14 @@ jobs:
           gradle-version: '9.3.1'
       - name: Build debug APK
         run: |
-          set -o pipefail
+          set +e
           gradle --no-daemon --stacktrace assembleDebug 2>&1 | tee build.log
+          result=${PIPESTATUS[0]}
+          if [ "$result" -ne 0 ]; then
+            echo "::error::Gradle build failed. Relevant diagnostics follow:"
+            grep -E -A 4 -B 2 'What went wrong|Could not|Could not find|error:|e: |FAILURE:|Exception|Unsupported|not found' build.log | tail -100 || tail -100 build.log
+          fi
+          exit "$result"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
