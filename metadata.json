@@ -1,0 +1,6 @@
+{
+  "name": "MatLab MMA",
+  "description": "Offline-first MMA training companion for low-spec devices with multi-style move encyclopedia, stickman keyframe previews, camera pose checker, realistic combo builder, conditioning lab, gameplanner, Gemini AI coach, and Google cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,221 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.stance in ['Orthodox', 'Southpaw', 'Switch'] &&
+             data.heightCm is int && data.heightCm >= 120 && data.heightCm <= 240 &&
+             data.reachCm is int && data.reachCm >= 120 && data.reachCm <= 250 &&
+             data.gymVisitCount is int && data.gymVisitCount >= 0 && data.gymVisitCount <= 100000 &&
+             data.totalXp is int && data.totalXp >= 0 && data.totalXp <= 10000000 &&
+             data.soreAreas is list && data.soreAreas.size() <= 10 &&
+             (data.soreAreas.size() == 0 || data.soreAreas[0] is string) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidMoveProgress(data, userId) {
+      return data.userId == userId &&
+             data.moveId is string && data.moveId.size() >= 1 && data.moveId.size() <= 100 &&
+             data.goalStatus in ['unlearned', 'drilling', 'sparring_landed', 'mastered'] &&
+             data.attempts is int && data.attempts >= 0 && data.attempts <= 100000 &&
+             data.landed is int && data.landed >= 0 && data.landed <= data.attempts &&
+             data.xp is int && data.xp >= 0 && data.xp <= 100000 &&
+             data.lastUpdatedMs is int && data.lastUpdatedMs >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGoal(data, userId) {
+      return data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.targetCount is int && data.targetCount >= 1 && data.targetCount <= 500 &&
+             data.currentCount is int && data.currentCount >= 0 && data.currentCount <= 500 &&
+             data.targetDays is int && data.targetDays >= 1 && data.targetDays <= 365 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+             data.completed is bool &&
+             data.lastUpdatedMs is int && data.lastUpdatedMs >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCombo(data, userId) {
+      return data.userId == userId &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.mode in ['Striking', 'Grappling', 'Hybrid MMA'] &&
+             data.stepsSummary is string && data.stepsSummary.size() >= 1 && data.stepsSummary.size() <= 1500 &&
+             data.transitionNotes is string && data.transitionNotes.size() <= 1000 &&
+             data.aiVerified is bool &&
+             data.aiFeedback is string && data.aiFeedback.size() <= 2000 &&
+             data.lastUpdatedMs is int && data.lastUpdatedMs >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGameplan(data, userId) {
+      return data.userId == userId &&
+             data.opponentName is string && data.opponentName.size() >= 1 && data.opponentName.size() <= 80 &&
+             data.experience is string && data.experience.size() >= 1 && data.experience.size() <= 40 &&
+             data.stance is string && data.stance.size() >= 1 && data.stance.size() <= 30 &&
+             data.primaryStyle is string && data.primaryStyle.size() >= 1 && data.primaryStyle.size() <= 50 &&
+             data.heightCm is int && data.heightCm >= 120 && data.heightCm <= 240 &&
+             data.reachCm is int && data.reachCm >= 120 && data.reachCm <= 250 &&
+             data.weightClass is string && data.weightClass.size() >= 1 && data.weightClass.size() <= 40 &&
+             data.tendencies is string && data.tendencies.size() <= 500 &&
+             data.planSummary is string && data.planSummary.size() >= 1 && data.planSummary.size() <= 4000 &&
+             data.lastUpdatedMs is int && data.lastUpdatedMs >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTrainingLog(data, userId) {
+      return data.userId == userId &&
+             data.dateEpochMs is int && data.dateEpochMs >= 0 &&
+             data.sessionType is string && data.sessionType.size() >= 1 && data.sessionType.size() <= 50 &&
+             data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 600 &&
+             data.rpe is int && data.rpe >= 1 && data.rpe <= 10 &&
+             data.gymVisitCounted is bool &&
+             data.movesSummary is string && data.movesSummary.size() <= 1000 &&
+             data.notes is string && data.notes.size() <= 1500 &&
+             data.xpEarned is int && data.xpEarned >= 0 && data.xpEarned <= 10000 &&
+             data.lastUpdatedMs is int && data.lastUpdatedMs >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'stance', 'heightCm', 'reachCm', 'gymVisitCount', 'totalXp', 'soreAreas', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'stance', 'heightCm', 'reachCm', 'gymVisitCount', 'totalXp', 'soreAreas', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) && isValidId(userId) &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'stance', 'heightCm', 'reachCm', 'gymVisitCount', 'totalXp', 'soreAreas', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /moveProgress/{moveId} {
+        allow get: if isOwner(userId) && isValidId(moveId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(moveId) &&
+                         incoming().keys().hasAll(['userId', 'moveId', 'goalStatus', 'attempts', 'landed', 'xp', 'lastUpdatedMs', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'moveId', 'goalStatus', 'attempts', 'landed', 'xp', 'lastUpdatedMs', 'createdAt', 'updatedAt']) &&
+                         isValidMoveProgress(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(moveId) &&
+                         isValidMoveProgress(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().moveId == existing().moveId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['goalStatus', 'attempts', 'landed', 'xp', 'lastUpdatedMs', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(moveId);
+      }
+
+      match /goals/{goalId} {
+        allow get: if isOwner(userId) && isValidId(goalId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(goalId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'targetCount', 'currentCount', 'targetDays', 'category', 'completed', 'lastUpdatedMs', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'targetCount', 'currentCount', 'targetDays', 'category', 'completed', 'lastUpdatedMs', 'createdAt', 'updatedAt']) &&
+                         isValidGoal(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(goalId) &&
+                         isValidGoal(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'targetCount', 'currentCount', 'targetDays', 'category', 'completed', 'lastUpdatedMs', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(goalId);
+      }
+
+      match /combos/{comboId} {
+        allow get: if isOwner(userId) && isValidId(comboId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(comboId) &&
+                         incoming().keys().hasAll(['userId', 'name', 'mode', 'stepsSummary', 'transitionNotes', 'aiVerified', 'aiFeedback', 'lastUpdatedMs', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'mode', 'stepsSummary', 'transitionNotes', 'aiVerified', 'aiFeedback', 'lastUpdatedMs', 'createdAt', 'updatedAt']) &&
+                         isValidCombo(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(comboId) &&
+                         isValidCombo(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'mode', 'stepsSummary', 'transitionNotes', 'aiVerified', 'aiFeedback', 'lastUpdatedMs', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(comboId);
+      }
+
+      match /gameplans/{planId} {
+        allow get: if isOwner(userId) && isValidId(planId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(planId) &&
+                         incoming().keys().hasAll(['userId', 'opponentName', 'experience', 'stance', 'primaryStyle', 'heightCm', 'reachCm', 'weightClass', 'tendencies', 'planSummary', 'lastUpdatedMs', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'opponentName', 'experience', 'stance', 'primaryStyle', 'heightCm', 'reachCm', 'weightClass', 'tendencies', 'planSummary', 'lastUpdatedMs', 'createdAt', 'updatedAt']) &&
+                         isValidGameplan(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(planId) &&
+                         isValidGameplan(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['opponentName', 'experience', 'stance', 'primaryStyle', 'heightCm', 'reachCm', 'weightClass', 'tendencies', 'planSummary', 'lastUpdatedMs', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(planId);
+      }
+
+      match /trainingLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(logId) &&
+                         incoming().keys().hasAll(['userId', 'dateEpochMs', 'sessionType', 'durationMinutes', 'rpe', 'gymVisitCounted', 'movesSummary', 'notes', 'xpEarned', 'lastUpdatedMs', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'dateEpochMs', 'sessionType', 'durationMinutes', 'rpe', 'gymVisitCounted', 'movesSummary', 'notes', 'xpEarned', 'lastUpdatedMs', 'createdAt', 'updatedAt']) &&
+                         isValidTrainingLog(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(logId) &&
+                         isValidTrainingLog(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['dateEpochMs', 'sessionType', 'durationMinutes', 'rpe', 'gymVisitCounted', 'movesSummary', 'notes', 'xpEarned', 'lastUpdatedMs', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+    }
+  }
+}

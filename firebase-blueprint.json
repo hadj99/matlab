@@ -1,0 +1,142 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Athlete profile, gym visit count, XP, and active soreness flags",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "Fighter display name" },
+        "stance": { "type": "string", "enum": ["Orthodox", "Southpaw", "Switch"] },
+        "heightCm": { "type": "integer", "description": "Height in cm" },
+        "reachCm": { "type": "integer", "description": "Reach in cm" },
+        "gymVisitCount": { "type": "integer", "description": "Total gym check-ins" },
+        "totalXp": { "type": "integer", "description": "Cumulative training XP" },
+        "soreAreas": { "type": "array", "description": "List of sore body areas (max 10)" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "displayName", "stance", "heightCm", "reachCm", "gymVisitCount", "totalXp", "soreAreas", "createdAt", "updatedAt"]
+    },
+    "MoveProgressSync": {
+      "title": "MoveProgressSync",
+      "description": "Per-move mastery status, attempts, landed reps, and XP",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "moveId": { "type": "string" },
+        "goalStatus": { "type": "string", "enum": ["unlearned", "drilling", "sparring_landed", "mastered"] },
+        "attempts": { "type": "integer" },
+        "landed": { "type": "integer" },
+        "xp": { "type": "integer" },
+        "lastUpdatedMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "moveId", "goalStatus", "attempts", "landed", "xp", "lastUpdatedMs", "createdAt", "updatedAt"]
+    },
+    "UserGoalSync": {
+      "title": "UserGoalSync",
+      "description": "User-defined training target",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "targetCount": { "type": "integer" },
+        "currentCount": { "type": "integer" },
+        "targetDays": { "type": "integer" },
+        "category": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "lastUpdatedMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "targetCount", "currentCount", "targetDays", "category", "completed", "lastUpdatedMs", "createdAt", "updatedAt"]
+    },
+    "CustomComboSync": {
+      "title": "CustomComboSync",
+      "description": "Custom striking, grappling, or hybrid MMA combination",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "mode": { "type": "string", "enum": ["Striking", "Grappling", "Hybrid MMA"] },
+        "stepsSummary": { "type": "string" },
+        "transitionNotes": { "type": "string" },
+        "aiVerified": { "type": "boolean" },
+        "aiFeedback": { "type": "string" },
+        "lastUpdatedMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "mode", "stepsSummary", "transitionNotes", "aiVerified", "aiFeedback", "lastUpdatedMs", "createdAt", "updatedAt"]
+    },
+    "GameplanSync": {
+      "title": "GameplanSync",
+      "description": "Tactical opponent gameplan",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "opponentName": { "type": "string" },
+        "experience": { "type": "string" },
+        "stance": { "type": "string" },
+        "primaryStyle": { "type": "string" },
+        "heightCm": { "type": "integer" },
+        "reachCm": { "type": "integer" },
+        "weightClass": { "type": "string" },
+        "tendencies": { "type": "string" },
+        "planSummary": { "type": "string" },
+        "lastUpdatedMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "opponentName", "experience", "stance", "primaryStyle", "heightCm", "reachCm", "weightClass", "tendencies", "planSummary", "lastUpdatedMs", "createdAt", "updatedAt"]
+    },
+    "TrainingLogSync": {
+      "title": "TrainingLogSync",
+      "description": "Logged mat session, gym check-in, RPE, and moves drilled/landed",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "dateEpochMs": { "type": "integer" },
+        "sessionType": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "rpe": { "type": "integer" },
+        "gymVisitCounted": { "type": "boolean" },
+        "movesSummary": { "type": "string" },
+        "notes": { "type": "string" },
+        "xpEarned": { "type": "integer" },
+        "lastUpdatedMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "dateEpochMs", "sessionType", "durationMinutes", "rpe", "gymVisitCounted", "movesSummary", "notes", "xpEarned", "lastUpdatedMs", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile and gym attendance counter"
+    },
+    "/users/{userId}/moveProgress/{moveId}": {
+      "schema": { "$ref": "#/entities/MoveProgressSync" },
+      "description": "Per-move goal status and success rate metrics"
+    },
+    "/users/{userId}/goals/{goalId}": {
+      "schema": { "$ref": "#/entities/UserGoalSync" },
+      "description": "User training goals"
+    },
+    "/users/{userId}/combos/{comboId}": {
+      "schema": { "$ref": "#/entities/CustomComboSync" },
+      "description": "Custom combinations with optional Gemini verification"
+    },
+    "/users/{userId}/gameplans/{planId}": {
+      "schema": { "$ref": "#/entities/GameplanSync" },
+      "description": "Saved opponent tactical gameplans"
+    },
+    "/users/{userId}/trainingLogs/{logId}": {
+      "schema": { "$ref": "#/entities/TrainingLogSync" },
+      "description": "Training session logs and gym visits"
+    }
+  }
+}
